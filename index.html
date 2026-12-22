@@ -1,0 +1,127 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0">
+  <title>ESP32 LED Controller</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com">
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+  <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700&display=swap" rel="stylesheet">
+  <link rel="stylesheet" href="style.css">
+</head>
+<body>
+  <div class="app">
+    <!-- Top bar -->
+    <header class="topbar">
+      <h1 class="title">ESP32 LED Controller</h1>
+      <div class="connection-status" id="connectionStatus" title="Click for details">
+        <span class="status-dot" id="statusDot"></span>
+        <span class="status-text" id="statusText">Connecting…</span>
+      </div>
+    </header>
+
+    <!-- Main content -->
+    <main class="main-content">
+      <!-- Sensors panel (left) -->
+      <aside class="sensors-panel" aria-label="Environmental sensors">
+        <div class="sensor-card temperature">
+          <span class="sensor-icon" aria-hidden="true">🌡</span>
+          <div class="sensor-info">
+            <span class="sensor-label">Temperature</span>
+            <span class="sensor-value" id="tempValue">-- °C</span>
+          </div>
+        </div>
+        <div class="sensor-card humidity">
+          <span class="sensor-icon" aria-hidden="true">💧</span>
+          <div class="sensor-info">
+            <span class="sensor-label">Humidity</span>
+            <span class="sensor-value" id="humValue">-- %</span>
+          </div>
+        </div>
+      </aside>
+
+      <!-- LED controls panel (right) -->
+      <section class="controls-panel" aria-label="LED controls">
+        <!-- Device offline banner -->
+        <div class="offline-banner" id="offlineBanner" hidden>
+          <span class="offline-icon" aria-hidden="true">⚠</span>
+          <span>Device Offline</span>
+        </div>
+
+        <!-- Power -->
+        <div class="control-group">
+          <label class="control-label">Power</label>
+          <div class="power-toggle" role="group" aria-label="LED power">
+            <button type="button" class="power-btn" id="powerOn" aria-pressed="true">
+              <span class="btn-icon" aria-hidden="true">●</span> ON
+            </button>
+            <button type="button" class="power-btn" id="powerOff" aria-pressed="false">
+              <span class="btn-icon" aria-hidden="true">○</span> OFF
+            </button>
+          </div>
+        </div>
+
+        <!-- Colour -->
+        <div class="control-group">
+          <label class="control-label" id="colourLabel">Colour</label>
+          <div class="colour-input-wrapper">
+            <input type="color" id="colourPicker" value="#0078ff" aria-label="LED colour">
+            <span class="colour-hex" id="colourHex">#0078FF</span>
+          </div>
+          <p class="control-hint" id="colourHint" hidden>This effect generates its own colours</p>
+        </div>
+
+        <!-- Brightness -->
+        <div class="control-group">
+          <label class="control-label">Brightness <span class="control-value" id="brightnessValue">70%</span></label>
+          <input type="range" class="slider" id="brightnessSlider" min="0" max="100" value="70" aria-label="Brightness">
+          <p class="control-hint" id="brightnessHint" hidden>Brightness has no effect for this mode</p>
+        </div>
+
+        <!-- Effect -->
+        <div class="control-group">
+          <label class="control-label">Effect</label>
+          <div class="effect-grid" id="effectGrid" role="radiogroup" aria-label="LED effect">
+            <!-- Populated by JS -->
+          </div>
+        </div>
+
+        <!-- Speed -->
+        <div class="control-group">
+          <label class="control-label">Speed <span class="control-value" id="speedValue">50</span></label>
+          <input type="range" class="slider" id="speedSlider" min="1" max="100" value="50" aria-label="Effect speed">
+        </div>
+
+        <!-- Pending indicator -->
+        <div class="pending-indicator" id="pendingIndicator" hidden>
+          <span class="pending-spinner" aria-hidden="true"></span>
+          <span>Sending command…</span>
+        </div>
+      </section>
+    </main>
+
+    <!-- Advanced settings (collapsible) -->
+    <details class="advanced-settings" id="advancedSettings">
+      <summary>Advanced Settings</summary>
+      <div class="settings-content">
+        <div class="setting-row">
+          <label for="baseTopic">MQTT Base Topic</label>
+          <input type="text" id="baseTopic" value="7f4c91e8a62d0b35c8f17e4a9d63b205e1a74f90c36d82b5a9e0417c6f28d35b4a8e1c70d95f326b" spellcheck="false" aria-describedby="baseTopicHelp">
+          <p class="setting-help" id="baseTopicHelp">Must match firmware exactly. Changes take effect on next connection.</p>
+        </div>
+        <div class="setting-row">
+          <label for="mqttHost">MQTT Broker (WSS)</label>
+          <input type="text" id="mqttHost" value="wss://test.mosquitto.org:8081/mqtt" spellcheck="false" aria-describedby="mqttHostHelp">
+          <p class="setting-help" id="mqttHostHelp">⚠ WSS endpoint unverified. Test connectivity before relying on it.</p>
+        </div>
+        <button type="button" class="reconnect-btn" id="reconnectBtn">Reconnect</button>
+      </div>
+    </details>
+  </div>
+
+  <!-- MQTT.js from CDN -->
+  <script src="https://unpkg.com/mqtt@5.3.4/dist/mqtt.min.js"></script>
+  <script type="module" src="mqtt-client.js"></script>
+  <script type="module" src="app.js"></script>
+</body>
+</html>
