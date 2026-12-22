@@ -190,10 +190,9 @@ function renderEffect() {
     const isActive = effect.id === mode;
     const canColor = effect.capabilities.color;
     const canBrightness = effect.capabilities.brightness;
-    const isDisabled = !canColor && !canBrightness; // candle, fire
 
     if (isActive) card.classList.add('active');
-    if (isDisabled) card.classList.add('disabled');
+    // candle and fire are NOT disabled - they just have fixed color/brightness
 
     card.innerHTML = `
       <span class="effect-icon">${effect.icon}</span>
@@ -201,13 +200,11 @@ function renderEffect() {
     `;
 
     card.addEventListener('click', () => {
-      if (!isDisabled) {
-        sendCommand({ mode: effect.id });
-      }
+      sendCommandImmediate({ mode: effect.id });
     });
 
-    // Tooltip for disabled effects
-    if (isDisabled) {
+    // Tooltip for effects with fixed color/brightness
+    if (!canColor && !canBrightness) {
       card.title = 'This effect uses fixed colours and brightness';
     }
 
@@ -228,21 +225,19 @@ function renderControlAvailability() {
 
   const { color: canColor, brightness: canBrightness } = effect.capabilities;
 
-  // Colour picker
+  // Colour picker - disabled if effect doesn't support color
   els.colourPicker.disabled = !canColor;
   els.colourHint.hidden = canColor;
   els.colourLabel.style.opacity = canColor ? '1' : '0.5';
 
-  // Brightness slider
+  // Brightness slider - disabled if effect doesn't support brightness
   els.brightnessSlider.disabled = !canBrightness;
   els.brightnessHint.hidden = canBrightness;
 
-  // Update labels
+  // Update brightness label opacity
   const brightnessLabel = els.brightnessSlider.closest('.control-group').querySelector('.control-label');
-  if (!canBrightness) {
-    brightnessLabel.style.opacity = '0.5';
-  } else {
-    brightnessLabel.style.opacity = '1';
+  if (brightnessLabel) {
+    brightnessLabel.style.opacity = canBrightness ? '1' : '0.5';
   }
 }
 
@@ -262,7 +257,18 @@ function renderAll() {
 // Command Sending
 // ============================================================================
 
-const sendCommand = debounce(async (command) => {
+// Debounced send for sliders and colour picker (300ms)
+const sendCommandDebounced = debounce(async (command) => {
+  await sendCommandInternal(command);
+}, 300);
+
+// Immediate send for power buttons and effect selection
+async function sendCommandImmediate(command) {
+  await sendCommandInternal(command);
+}
+
+// Core command sending logic
+async function sendCommandInternal(command) {
   if (!state.mqttConnected || !state.deviceOnline) {
     console.warn('Cannot send command: not connected or device offline');
     return;
@@ -278,32 +284,41 @@ const sendCommand = debounce(async (command) => {
     console.error('Command failed:', err);
     showPending(false);
   }
-}, 300); // 300ms debounce for sliders
+}
 
-// Power buttons
-els.powerOn.addEventListener('click', () => sendCommand({ power: true }));
-els.powerOff.addEventListener('click', () => sendCommand({ power: false }));
-
-// Colour picker
-els.colourPicker.addEventListener('input', (e) => {
-  const rgb = hexToRgb(e.target.value);
-  sendCommand({ color: rgb });
+// Power buttons - immediate, with local state update
+els.powerOn.addEventListener('click', () => {
+  state.power = true;
+  renderPower();
+  sendCommandImmediate({ power: true });
 });
 
-// Brightness slider
+els.powerOff.addEventListener('click', () => {
+  state.power = false;
+  renderPower();
+  sendCommandImmediate({ power: false });
+});
+
+// Colour picker - debounced
+els.colourPicker.addEventListener('input', (e) => {
+  const rgb = hexToRgb(e.target.value);
+  sendCommandDebounced({ color: rgb });
+});
+
+// Brightness slider - debounced with immediate UI feedback
 els.brightnessSlider.addEventListener('input', (e) => {
   const val = parseInt(e.target.value, 10);
   state.brightness = val; // Immediate UI feedback
   renderBrightness();
-  sendCommand({ brightness: val });
+  sendCommandDebounced({ brightness: val });
 });
 
-// Speed slider
+// Speed slider - debounced with immediate UI feedback
 els.speedSlider.addEventListener('input', (e) => {
   const val = parseInt(e.target.value, 10);
   state.speed = val; // Immediate UI feedback
   renderSpeed();
-  sendCommand({ speed: val });
+  sendCommandDebounced({ speed: val });
 });
 
 // Reconnect button

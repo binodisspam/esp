@@ -487,18 +487,6 @@ body {
   background: var(--accent-primary-dim);
 }
 
-.effect-card.disabled {
-  opacity: 0.45;
-  cursor: not-allowed;
-  background: var(--bg-secondary);
-}
-
-.effect-card.disabled:hover {
-  transform: none;
-  box-shadow: none;
-  border-colour: var(--border-colour);
-}
-
 .effect-icon {
   font-size: var(--font-size-xl);
   line-height: 1;
@@ -515,10 +503,6 @@ body {
 
 .effect-card.active .effect-name {
   color: var(--accent-primary);
-}
-
-.effect-card.disabled .effect-name {
-  color: var(--text-muted);
 }
 
 /* Pending Indicator */
